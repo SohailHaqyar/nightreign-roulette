@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep of Night Roulette</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --void:#0a0710;
+    --ink:#120c1c;
+    --panel:#170f24;
+    --panel-2:#1d1430;
+    --edge:#2c2140;
+    --ash:#8b7fa3;
+    --bone:#e8e2d6;
+    --curse:#b8446a;
+    --glow:#8f6ee0;
+    --captain:#d4a53c;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    --amb:#1a1030;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, var(--amb) 0%, transparent 60%),
+      radial-gradient(900px 500px at 80% 110%, #14202e 0%, transparent 55%),
+      var(--void);
+    color:var(--bone);
+    font-family:'Spectral',Georgia,serif;
+    min-height:100vh;line-height:1.5;
+    padding:clamp(1rem,4vw,3rem) clamp(1rem,4vw,2rem) 5rem;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  header{text-align:center;margin-bottom:2.5rem;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:.72rem;
+    letter-spacing:.42em;text-transform:uppercase;color:var(--ash);margin-bottom:1rem;
+  }
+  h1{
+    font-family:'Cinzel',serif;font-weight:700;
+    font-size:clamp(2.1rem,7vw,4rem);line-height:.98;letter-spacing:.02em;
+    background:linear-gradient(180deg,#f3ecda 0%, #b9a9d8 60%, #8f6ee0 130%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 2px 20px rgba(143,110,224,.25));
+  }
+  .sub{color:var(--ash);font-style:italic;margin-top:.7rem;}
+
+  /* Pool sits ABOVE the rules rather than beside them. Side by side, the rule
+     grid only ever inherits ~460px — never enough for a second column — and
+     the whole left half below the textarea stays empty. */
+  .setup{
+    display:flex;flex-direction:column;gap:1.3rem;
+    background:linear-gradient(180deg,var(--panel),var(--ink));
+    border:1px solid var(--edge);border-radius:14px;
+    padding:1.4rem 1.6rem;margin-bottom:1.6rem;
+  }
+  .pool-row{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:flex-start;}
+  .field{display:flex;flex-direction:column;gap:.6rem;}
+  .field > label{
+    font-family:'IBM Plex Mono',monospace;font-size:.68rem;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--ash);
+  }
+  /* The pool is a list of fields, not one textarea — ten names used to mean
+     scrolling a four-line box. As a grid they flow into columns instead, so a
+     full lobby is visible at once without growing the panel much. */
+  .pool-field{flex:1;min-width:min(100%,300px);}
+  .pool-list{
+    display:grid;gap:.45rem;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr));
+  }
+  .name-row{display:flex;align-items:center;gap:.25rem;}
+  .name-row input{
+    flex:1;min-width:0;
+    background:var(--void);border:1px solid var(--edge);color:var(--bone);
+    font-family:'Spectral',serif;font-size:.92rem;padding:.45rem .6rem;border-radius:7px;
+  }
+  .name-row input:focus{outline:none;border-color:var(--glow);}
+  .name-row input::placeholder{color:#5a4f6e;}
+  .name-row .rm{
+    flex:none;width:22px;height:22px;border-radius:5px;cursor:pointer;
+    background:transparent;border:1px solid transparent;color:#584e6f;
+    font-size:.75rem;line-height:1;padding:0;transition:.15s;
+  }
+  .name-row .rm:hover{color:var(--curse);border-color:rgba(184,68,106,.45);}
+  .name-row .rm:focus-visible{outline:2px solid var(--glow);outline-offset:1px;}
+  .add-name{
+    align-self:flex-start;
+    font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.18em;
+    text-transform:uppercase;padding:.45rem .85rem;border-radius:7px;cursor:pointer;
+    background:transparent;color:var(--ash);border:1px dashed var(--edge);transition:.15s;
+  }
+  .add-name:hover{border-color:var(--glow);color:var(--bone);}
+  .add-name:focus-visible{outline:2px solid var(--glow);outline-offset:2px;}
+  .count{
+    font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--glow);
+    letter-spacing:.12em;margin-left:.5rem;
+  }
+  .pool-hint{
+    font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.1em;
+    color:#584e6f;
+  }
+  select{
+    background:var(--void);color:var(--bone);border:1px solid var(--edge);
+    border-radius:7px;padding:.5rem .6rem;font-family:inherit;font-size:.9rem;
+  }
+  select:focus{outline:none;border-color:var(--glow);}
+
+  /* 320px min: one column below ~768px viewport, two from there, three once
+     the 1080px container is fully open (~1097px viewport). At the narrowest
+     two-column width a rule still gets 322px, which holds its description in
+     three lines — the point below which it would start looking cramped. */
+  .toggles{
+    display:grid;gap:.6rem;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));
+  }
+  /* Each rule is its own panel rather than a bare checkbox row — the
+     description is the point of the control, so it gets room to be read. */
+  .toggle{
+    display:flex;align-items:flex-start;gap:.8rem;cursor:pointer;user-select:none;
+    padding:.75rem .9rem;border-radius:10px;
+    border:1px solid var(--edge);background:rgba(10,7,16,.45);
+    transition:border-color .2s,background .2s;
+  }
+  .toggle:hover{border-color:#3f3059;}
+  .toggle:has(input:checked){
+    border-color:rgba(143,110,224,.45);
+    background:linear-gradient(100deg,rgba(143,110,224,.11),rgba(10,7,16,.45));
+  }
+  /* Visually hidden rather than display:none, so the switch stays reachable
+     by keyboard and the focus ring below has something to hang off. */
+  .toggle input{
+    position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;
+  }
+  .toggle:has(input:focus-visible){outline:2px solid var(--glow);outline-offset:2px;}
+  .toggle .txt{display:flex;flex-direction:column;gap:.28rem;min-width:0;}
+  .toggle .lbl{font-size:1rem;font-weight:600;}
+  .toggle .desc{
+    font-size:.87rem;line-height:1.45;color:#a294bd;text-wrap:pretty;
+  }
+  .toggle:has(input:checked) .desc{color:#c8bce0;}
+  /* Each toggle advertises what it costs on the depth meter. */
+  .toggle .w{
+    font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.06em;
+    color:var(--ash);opacity:.5;margin-left:auto;padding-left:.7rem;
+    font-variant-numeric:tabular-nums;transition:.2s;flex:none;
+  }
+  .toggle:has(input:checked) .w{opacity:1;color:var(--glow);}
+  .box{
+    width:34px;height:19px;border-radius:20px;background:var(--void);
+    border:1px solid var(--edge);position:relative;transition:.2s;flex:none;
+    margin-top:.16rem; /* optically centre the switch on the label's first line */
+  }
+  .box::after{
+    content:'';position:absolute;top:1px;left:1px;width:15px;height:15px;
+    border-radius:50%;background:var(--ash);transition:.2s;
+  }
+  .toggle input:checked + .box{background:rgba(143,110,224,.35);border-color:var(--glow);}
+  .toggle input:checked + .box::after{transform:translateX(15px);background:var(--glow);}
+  .toggle .lbl{font-size:.93rem;}
+
+  /* ---- depth meter ---- */
+  .depth{
+    --acc:#5a4f6e;
+    display:flex;flex-direction:column;align-items:center;gap:.75rem;
+    margin:0 auto 1.6rem;max-width:420px;
+  }
+  .depth-rail{display:flex;gap:.5rem;align-items:flex-end;}
+  .seg{
+    width:52px;height:10px;border-radius:2px;
+    background:var(--void);border:1px solid var(--edge);
+    transform:skewX(-22deg);transition:.35s cubic-bezier(.4,0,.2,1);
+  }
+  /* --fill is 0–1. Toggle weights are fractional (Designated router is only
+     +0.25), so a segment has to be able to light partially or that toggle
+     would move the total without moving the meter. */
+  .seg.on{
+    background:linear-gradient(90deg,
+      var(--acc) calc(var(--fill,1) * 100%),
+      var(--void) calc(var(--fill,1) * 100%));
+    border-color:var(--acc);
+    box-shadow:0 0 14px var(--acc),0 0 3px var(--acc) inset;
+    height:calc(10px + 10px * var(--fill,1));
+  }
+  .depth-read{display:flex;align-items:baseline;gap:.7rem;}
+  .depth-read::before{
+    content:'DEPTH';font-family:'IBM Plex Mono',monospace;font-size:.6rem;
+    letter-spacing:.32em;color:var(--ash);
+  }
+  .depth-num{
+    font-family:'Cinzel',serif;font-weight:700;font-size:2.1rem;line-height:1;
+    color:var(--acc);text-shadow:0 0 24px var(--acc);transition:.35s;
+  }
+  .depth-word{
+    font-family:'Spectral',serif;font-style:italic;font-size:.98rem;color:var(--ash);
+  }
+  .depth[data-d="1"]{--acc:#8f6ee0;}
+  .depth[data-d="2"]{--acc:#a95fc9;}
+  .depth[data-d="3"]{--acc:#c94f9e;}
+  .depth[data-d="4"]{--acc:#d2455f;}
+  .depth[data-d="5"]{--acc:#e5432f;}
+  .depth[data-d="5"] .depth-num{animation:throb 1.9s ease-in-out infinite;}
+  .depth[data-d="5"] .seg.on{animation:throb 1.9s ease-in-out infinite;}
+  @keyframes throb{
+    0%,100%{opacity:1;}
+    50%{opacity:.62;}
+  }
+
+  .roll-cta{text-align:center;margin-bottom:2.4rem;}
+  .roll{
+    font-family:'Cinzel',serif;font-weight:600;font-size:1.15rem;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--void);
+    background:linear-gradient(180deg,#cbb8f2,#8f6ee0 70%,#6a4bb8);
+    border:none;border-radius:11px;padding:1rem 2.8rem;cursor:pointer;
+    box-shadow:0 8px 30px rgba(143,110,224,.4),inset 0 1px 0 rgba(255,255,255,.35);
+    transition:transform .12s,box-shadow .2s;
+  }
+  .roll:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(143,110,224,.55),inset 0 1px 0 rgba(255,255,255,.35);}
+  .roll.rolling{opacity:.6;pointer-events:none;}
+
+  /* ---- rules ---- */
+  /* The two card blocks sit side by side and only fall to one column when
+     there genuinely isn't room; each still fits two cards across at half
+     width, so nothing takes a full row just to show three chips. */
+  /* Rules live INSIDE each squad now, since squads can run different ones.
+     No entrance animation here: a squad repaints every time one of its chips
+     is clicked, and re-running the animation on each click reads as a glitch. */
+  .rules{display:none;margin-bottom:1rem;}
+  /* 440px, not 400: a block only earns a second column once it is wide enough
+     to still fit two cards across (2 x 195 + gap + padding). Below that the
+     blocks go single-column but wider, and the cards go three across instead —
+     either way the row stays full. min() keeps it from overflowing on mobile. */
+  .rules.show{
+    display:grid;gap:1rem;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));
+  }
+  /* Default stretch alignment keeps blocks on the same row equal height, and
+     the auto margin on .rule-note lines their footnotes up along the bottom. */
+  .rule-block{
+    border:1px solid var(--edge);border-radius:12px;
+    background:linear-gradient(180deg,var(--panel-2),var(--ink));
+    padding:1rem 1.15rem;
+    display:flex;flex-direction:column;
+  }
+  .rule-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:.6rem;
+    letter-spacing:.26em;text-transform:uppercase;color:var(--ash);margin-bottom:.6rem;
+  }
+  .rule-main{font-family:'Cinzel',serif;font-size:1.3rem;color:var(--bone);}
+  .rule-note{color:var(--ash);font-size:.82rem;font-style:italic;margin-top:auto;padding-top:.5rem;}
+
+  /* The colour rule is one short sentence — it reads as a full-width strip
+     rather than a box padded out to match blocks with real content in them. */
+  .rule-block.colour{
+    grid-column:1/-1;flex-direction:row;align-items:baseline;
+    flex-wrap:wrap;gap:.35rem .9rem;padding:.8rem 1.15rem;
+  }
+  .rule-block.colour .rule-tag{margin-bottom:0;flex:none;}
+  .rule-block.colour .rule-main{font-size:1.1rem;}
+  .rule-block.colour .rule-note{margin:0;padding:0;}
+
+  .rule-block.curses{border-color:var(--curse);background:linear-gradient(100deg,rgba(184,68,106,.14),rgba(23,15,36,.6));}
+  .rule-block.curses .rule-tag{color:var(--curse);}
+  .curse-grid{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));}
+  .curse-card{
+    background:var(--void);border:1px solid rgba(184,68,106,.45);
+    border-radius:9px;padding:.65rem .75rem;
+  }
+  .curse-card .cname{font-size:.93rem;line-height:1.3;font-weight:600;text-wrap:pretty;}
+  .curse-card .cdesc{color:var(--ash);font-size:.79rem;margin-top:.25rem;line-height:1.4;}
+
+  /* ---- roster ---- */
+  .team-group{margin-bottom:1.6rem;}
+  .team-head{
+    font-family:'IBM Plex Mono',monospace;font-size:.64rem;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--ash);margin-bottom:.7rem;
+    display:flex;align-items:center;gap:.6rem;
+  }
+  /* Explicit hairline rather than ::after, so the depth readout can sit after
+     it and pin to the far right of the header. */
+  .team-head .hair{flex:1;height:1px;background:var(--edge);min-width:1rem;}
+  .squad-depth{flex:none;letter-spacing:.18em;}
+  .squad-depth b{color:var(--acc,var(--glow));font-weight:600;}
+  .squad-depth i{font-style:italic;font-family:'Spectral',serif;letter-spacing:0;
+                 text-transform:none;font-size:.78rem;}
+  .team-group[data-d="1"]{--acc:#8f6ee0;}
+  .team-group[data-d="2"]{--acc:#a95fc9;}
+  .team-group[data-d="3"]{--acc:#c94f9e;}
+  .team-group[data-d="4"]{--acc:#d2455f;}
+  .team-group[data-d="5"]{--acc:#e5432f;}
+
+  /* Per-squad rule chips — click to drop a rule for this squad only. */
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.9rem;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.16em;
+    text-transform:uppercase;padding:.32rem .65rem;border-radius:999px;
+    cursor:pointer;background:transparent;color:#6b6182;
+    border:1px solid var(--edge);transition:.15s;
+  }
+  .chip:hover{border-color:rgba(143,110,224,.5);color:var(--bone);}
+  .chip.on{background:rgba(143,110,224,.16);color:var(--glow);border-color:rgba(143,110,224,.45);}
+  .chip:focus-visible{outline:2px solid var(--glow);outline-offset:2px;}
+  .chip .x{opacity:.55;margin-left:.3rem;}
+  .qtag{
+    font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.18em;
+    text-transform:uppercase;padding:.2rem .5rem;border-radius:4px;
+    background:rgba(143,110,224,.14);color:var(--glow);border:1px solid rgba(143,110,224,.35);
+  }
+  .qtag.fill{background:rgba(184,68,106,.14);color:var(--curse);border-color:rgba(184,68,106,.4);}
+  .team{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));}
+  .card{
+    background:linear-gradient(180deg,var(--panel-2),var(--ink));
+    border:1px solid var(--edge);border-radius:13px;
+    padding:1.1rem 1.2rem;opacity:0;transform:translateY(14px);
+  }
+  .card.in{animation:rise .5s ease forwards;}
+  /* Repaint after a chip click: visible immediately, no entrance animation. */
+  .card.shown{opacity:1;transform:none;}
+  .card.cap{border-color:rgba(212,165,60,.55);}
+  @keyframes rise{to{opacity:1;transform:translateY(0);}}
+  .p-name{font-family:'Cinzel',serif;font-size:1.42rem;font-weight:600;}
+  .p-epithet{
+    font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--captain);margin-top:.3rem;
+  }
+  .p-class{margin-top:.5rem;font-size:1.02rem;color:var(--glow);}
+  .k{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:.6rem;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--ash);margin-bottom:.1rem;
+  }
+
+  /* Banned passive — sits under the Nightfarer line. */
+  .p-passive{margin-top:.6rem;}
+  .p-passive .pv{font-size:.96rem;line-height:1.3;font-weight:600;color:var(--curse);}
+  .p-passive .pv .no{
+    display:inline-block;margin-right:.35rem;opacity:.8;font-weight:400;
+  }
+  .p-passive .pd{color:var(--ash);font-size:.78rem;margin-top:.2rem;font-style:italic;}
+
+  /* Compulsory pickups — a squad-wide block, sibling to the Deep curse block. */
+  .rule-block.pickup{
+    border-color:var(--captain);
+    background:linear-gradient(100deg,rgba(212,165,60,.12),rgba(23,15,36,.6));
+  }
+  .rule-block.pickup .rule-tag{color:var(--captain);}
+  .pickup-grid{
+    display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));
+  }
+  .pickup-card{
+    background:var(--void);border:1px solid rgba(212,165,60,.4);
+    border-radius:9px;padding:.65rem .75rem;
+  }
+  .pickup-card .cname{font-size:.93rem;line-height:1.3;font-weight:600;text-wrap:pretty;}
+  .pickup-card .cdesc{color:var(--ash);font-size:.79rem;margin-top:.25rem;line-height:1.4;}
+  /* A forced boon and a forced curse are different kinds of problem, so they
+     do not look alike. */
+  .pickup-card.curse{border-color:rgba(184,68,106,.45);}
+  .pickup-card.curse .cname{color:var(--curse);}
+  .pickup-card.negation .cname,
+  .pickup-card.attack .cname{color:var(--captain);}
+  .pickup-card .ctag{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:.55rem;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--ash);
+    margin-bottom:.3rem;opacity:.8;
+  }
+
+  /* Level ceiling — severity is read at a glance, not from the digit alone. */
+  .p-level{margin-top:.7rem;display:flex;align-items:center;gap:.55rem;}
+  .p-level .lv{
+    font-family:'Cinzel',serif;font-weight:700;font-size:1.3rem;line-height:1;
+    padding:.28rem .62rem;border-radius:6px;font-variant-numeric:tabular-nums;
+  }
+  .p-level .lvnote{font-size:.78rem;color:var(--ash);font-style:italic;line-height:1.25;}
+  .lv.free  {background:rgba(139,127,163,.12);color:var(--ash);border:1px solid var(--edge);}
+  .lv.mild  {background:rgba(143,110,224,.16);color:var(--glow);border:1px solid rgba(143,110,224,.42);}
+  .lv.hard  {background:rgba(201,79,158,.16);color:#e884c4;border:1px solid rgba(201,79,158,.45);}
+  .lv.brutal{background:rgba(229,67,47,.18);color:#ff8064;border:1px solid rgba(229,67,47,.5);
+             box-shadow:0 0 16px rgba(229,67,47,.28);}
+  .badge{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.6rem;
+    letter-spacing:.2em;text-transform:uppercase;padding:.25rem .55rem;
+    border-radius:5px;margin-bottom:.55rem;
+  }
+  .badge.cap{background:rgba(212,165,60,.16);color:var(--captain);border:1px solid rgba(212,165,60,.4);}
+  .badge.none{background:rgba(139,127,163,.1);color:var(--ash);border:1px solid var(--edge);}
+
+  .empty-state{
+    text-align:center;color:var(--ash);font-style:italic;
+    padding:3rem 1rem;border:1px dashed var(--edge);border-radius:14px;
+  }
+  footer{
+    text-align:center;margin-top:3rem;color:#4f4664;
+    font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.1em;
+  }
+  body[data-d="3"]{--amb:#241035;}
+  body[data-d="4"]{--amb:#2e0f2e;}
+  body[data-d="5"]{--amb:#3a0f20;}
+  body{transition:background .6s ease;}
+  @media (prefers-reduced-motion:reduce){
+    .card,.rules.show,.depth-num,.seg{animation:none!important;opacity:1;transform:none;}
+    .seg{transform:skewX(-22deg);}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Elden Ring Nightreign · Deep of Night</div>
+    <h1>Deep of Night<br>Roulette</h1>
+    <p class="sub">Shuffle the fellowship. Set the rules. Build whatever you want inside them.</p>
+  </header>
+
+  <div class="setup">
+    <div class="pool-row">
+      <div class="field pool-field">
+        <label>The pool <span class="count" id="poolCount"></span></label>
+        <div class="pool-list" id="poolList"></div>
+        <div class="pool-hint">Enter adds a name · paste a list to fill it in one go</div>
+        <button type="button" class="add-name" id="addName">+ Add name</button>
+      </div>
+      <div class="field">
+        <label>Grouping</label>
+        <select id="teammode">
+          <option value="auto">auto (trios first)</option>
+          <option value="3">force trios</option>
+          <option value="2">force duos</option>
+          <option value="1">all solo</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Rules in play</label>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="tClass" checked><span class="box"></span><span class="txt"><span class="lbl">Class roulette</span><span class="desc">Every player is dealt one of the ten Nightfarers.</span></span><span class="w">+0.75</span></label>
+        <label class="toggle"><input type="checkbox" id="tRoles" checked><span class="box"></span><span class="txt"><span class="lbl">Designated router</span><span class="desc">Aka the captain. One drawn per squad.</span></span><span class="w">+0.25</span></label>
+        <label class="toggle"><input type="checkbox" id="tPassive" checked><span class="box"></span><span class="txt"><span class="lbl">Banned passive</span><span class="desc">Each player is locked out of one weapon passive all run. Find it, leave it.</span></span><span class="w">+1.00</span></label>
+        <label class="toggle"><input type="checkbox" id="tPickup"><span class="box"></span><span class="txt"><span class="lbl">Compulsory pickups</span><span class="desc">Two or three passives the squad must take on sight. Curses and good ones both.</span></span><span class="w">+0.75</span></label>
+        <label class="toggle"><input type="checkbox" id="tCurse" checked><span class="box"></span><span class="txt"><span class="lbl">Deep curse requirement</span><span class="desc">Three curses drawn. Every Deep relic you slot must carry one of them.</span></span><span class="w">+0.75</span></label>
+        <label class="toggle"><input type="checkbox" id="tColor"><span class="box"></span><span class="txt"><span class="lbl">Colour rule</span><span class="desc">Constrains the colours of your three normal relics.</span></span><span class="w">+0.25</span></label>
+        <label class="toggle"><input type="checkbox" id="tLevel"><span class="box"></span><span class="txt"><span class="lbl">Level ceiling</span><span class="desc">Each player draws a hard cap between 1 and 15. Do not level past it.</span></span><span class="w">+1.25</span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="depth" id="depth" data-d="0">
+    <div class="depth-rail">
+      <span class="seg"></span><span class="seg"></span><span class="seg"></span>
+      <span class="seg"></span><span class="seg"></span>
+    </div>
+    <div class="depth-read">
+      <span class="depth-num" id="depthNum">0</span>
+      <span class="depth-word" id="depthWord">Untested</span>
+    </div>
+  </div>
+
+  <div class="roll-cta">
+    <button class="roll" id="rollBtn">Roll the Night</button>
+  </div>
+
+  <div id="output">
+    <div class="empty-state">Add names, pick your rules, and roll. The Night decides the rest.</div>
+  </div>
+
+  <footer>Fan-made randomizer · not affiliated with FromSoftware or Bandai Namco</footer>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const CLASSES = ["Wylder","Guardian","Ironeye","Duchess","Raider",
+                 "Executor","Revenant","Recluse","Scholar","Undertaker"];
+
+/* Complete Deep relic curse pool. */
+const CURSES = [
+  ["Taking Damage Causes Poison Buildup","Taking damage inflicts 65 poison buildup."],
+  ["Taking Damage Causes Rot Buildup","Taking damage inflicts 55 rot buildup."],
+  ["Taking Damage Causes Frost Buildup","Taking damage inflicts 55 frost buildup."],
+  ["Taking Damage Causes Blood Loss Buildup","Taking damage inflicts 55 bleed buildup."],
+  ["Taking Damage Causes Madness Buildup","Taking damage inflicts 50 madness buildup."],
+  ["Taking Damage Causes Sleep Buildup","Taking damage inflicts 50 sleep buildup."],
+  ["Taking Damage Causes Death Buildup","Taking damage inflicts 40 deathblight buildup."],
+  ["Reduced Strength and Intelligence","Decreases strength and intelligence by 3."],
+  ["Reduced Dexterity and Faith","Decreases dexterity and faith by 3."],
+  ["Reduced Intelligence and Dexterity","Decreases dexterity and intelligence by 3."],
+  ["Reduced Faith and Strength","Decreases strength and faith by 3."],
+  ["Reduced Vigor and Arcane","Decreases vigor and arcane by 3."],
+  ["Reduced Rune Acquisition","Decreases rune gain by 10%."],
+  ["Reduced Flask HP Restoration","Reduces HP gained from flasks by 15%."],
+  ["Ultimate Art Charging Impaired","Decreases ultimate gauge regen while in combat by 15%."],
+  ["All Resistances Down","Decreases all status resistance by 80."],
+  ["Continuous HP Loss","Decreases HP by 2/s."],
+  ["Reduced Damage Negation After Evading","Decreases damage negation by 45% right after rolling."],
+  ["Repeated Evasions Lower Damage Negation","Decreases damage negation by 35% for 15s on repeat rolls."],
+  ["Reduced Damage Negation for Flask Usages","Decreases damage negation by 45% while using flasks."],
+  ["Lower Attack When Below Max HP","Decreases attack power by 8.5% when below Max HP."],
+  ["Poison Buildup When Below Max HP","Inflicts 3 poison buildup per 0.2s when below Max HP."],
+  ["Rot Buildup When Below Max HP","Inflicts 2 rot buildup per 0.2s when below Max HP."],
+  ["Near Death Reduces Max HP","Reduces maximum HP by 25% for 60s after being downed."]
+];
+
+const COLOR_RULES = [
+  ["Monochrome","All three normal relics must share one colour."],
+  ["Two of a kind","At least two normal relics must share a colour."],
+  ["All different","No two normal relics may share a colour."],
+  ["Burning only","Every normal relic must be red."],
+  ["Tranquil only","Every normal relic must be green."],
+  ["Drizzly only","Every normal relic must be blue."],
+  ["Luminous only","Every normal relic must be yellow."]
+];
+
+/* In-match weapon/equipment passives — NOT relic effects. These live in the
+   3xxxxx / 8xxxxxx effect ranges on relics.pro (relic effects are 6xxxxxx and
+   7xxxxxx; Deep relic curses are the 6820000–6851700 subrange above).
+   Trailing comment on each row is its relics.pro effect ID.
+
+   The same passive often exists twice under different IDs: the 3xxxxx entries
+   carry flat values, the 8xxxxxx entries carry slash-separated rarity tiers.
+   Deduped by name; values quoted from whichever range actually lists it.
+
+   Nightreign is an RNG game — you cannot be told to RUN a passive, because
+   finding one is not under your control. So the boons below are only ever used
+   as BANS (declining a pickup always is under your control) and the curses are
+   only ever used as compulsory pickups. Both directions stay enforceable at
+   all times, which a "must be running" rule never would be. */
+const PASSIVE_BOONS = [
+  ["Improved Physical Damage Negation","Increases physical damage negation by 15%.","negation"],                 /* 340000  */
+  ["Improved Magic Damage Negation","Increases magic damage negation by 20%.","negation"],                       /* 340100  */
+  ["Improved Fire Damage Negation","Increases fire damage negation by 20%.","negation"],                         /* 340200  */
+  ["Improved Lightning Damage Negation","Increases lightning damage negation by 20%.","negation"],               /* 340300  */
+  ["Improved Holy Damage Negation","Increases holy damage negation by 20%.","negation"],                         /* 340400  */
+  ["Improved Affinity Damage Negation","Increases magic/fire/lightning/holy damage negation by 10%.","negation"], /* 340500  */
+  ["Improved Damage Negation at Low HP","Increases damage negation by 40% when HP is below 40%.","negation"],    /* 340800  */
+  ["Improved Damage Negation at Full HP","Increases damage negation by 30% when HP is at 100%.","negation"],     /* 340900  */
+
+  ["Improved Physical Attack Power","Increases physical attack damage by 6% / 9%.","attack"],                  /* 8100000 */
+  ["Improved Magic Attack Power","Increases magic damage by 15%.","attack"],                                   /* 320000  */
+  ["Improved Fire Attack Power","Increases fire damage by 15%.","attack"],                                     /* 320200  */
+  ["Improved Lightning Attack Power","Increases lightning damage by 15%.","attack"],                           /* 320100  */
+  ["Improved Holy Attack Power","Increases holy damage by 15%.","attack"],                                     /* 320300  */
+  ["Improved Melee Attack Power","Increases melee damage by 9% / 12% / 15%.","attack"],                        /* 8320500 */
+  ["Improved Skill Attack Power","Increases damage of skills by 15%.","attack"],                               /* 312300  */
+  ["Improved Attack Power at Low HP","Increases damage by 20% when HP is below 20%.","attack"],                /* 320400  */
+  ["Improved Attack Power at Full HP","Increases damage by 10% when HP is at 100%.","attack"],                 /* 320500  */
+  ["Improved Attack Power when Two-Handing","Increases damage by 12% / 15% / 18% when two-handing.","attack"], /* 8300000 */
+  ["Successive Attacks Boost Attack Power","Increases damage by 4% / 6% / 11% with continuous attacks.","attack"] /* 320800 */
+];
+
+/* Weapon curses from the same in-match ranges. Note these are NOT the Deep
+   relic curses in CURSES above, even where a name repeats — the in-match
+   versions are their own effects with their own values. Continuous HP Loss is
+   the clearest case: -2 HP/s as a relic curse (6850500), -10 HP/s as a weapon
+   curse (370002). */
+const PASSIVE_CURSES = [
+  ["Attacks Impaired on Occasion","Each attack has a 3% / 5% chance to deal no damage.","curse"],                        /* 8821000 */
+  ["Continuous HP Loss","Decreases HP by 10/s.","curse"],                                                                /* 370002  */
+  ["Damage Increased by Night's Encroachment","Increases damage taken by 1% / 2.5%, four times per day.","curse"],       /* 8771000 */
+  ["Impaired Affinity Damage Negation","Increases magic/fire/lightning/holy damage taken by 5.5% / 8%.","curse"],        /* 8761100 */
+  ["Impaired Damage Negation","Decreases damage negations by 10%.","curse"],                                             /* 340701  */
+  ["Impaired Physical Damage Negation","Decreases physical damage negation by 10%.","curse"],                            /* 320001  */
+  ["Lower Attack When Below Max HP","Decreases damage by 5% / 7% when below Max HP.","curse"],                           /* 8810000 */
+  ["Lower Stamina Impairs Dmg Negation","Increases damage taken by 10% / 15% when stamina is at or below 50%.","curse"], /* 8813100 */
+  ["Near Death Reduces Art Gauge","Decreases ultimate gauge by 25 / 33 when the wearer is downed.","curse"],             /* 8831000 */
+  ["Near Death Reduces Max HP","Decreases maximum HP by 15% for 30 seconds after being downed.","curse"],                /* 8831200 */
+  ["Night's Tide Damage Increased","Increases damage taken by the Night's Tide by 100% / 150%.","curse"],                /* 8770000 */
+  ["Reduced Damage Negation After Evading","Increases damage taken by 15% / 20% right after rolling.","curse"],          /* 8800100 */
+  ["Reduced Damage Negation for Flask Usages","Increases damage taken by 33% / 46% while using flask.","curse"],         /* 8801000 */
+  ["Reduced Flask HP Restoration","Reduces HP gained from flasks by 6% / 9%.","curse"],                                  /* 8763000 */
+  ["Reduced Maximum FP","Reduces maximum FP by 6% / 9%.","curse"],                                                       /* 8760100 */
+  ["Reduced Maximum HP","Decreases max HP by 15%.","curse"],                                                             /* 330801  */
+  ["Reduced Maximum Stamina","Reduces maximum stamina by 5% / 8%.","curse"],                                             /* 8760200 */
+  ["Repeated Evasions Lower Damage Negation","Increases damage taken by 23% / 30% for 15 seconds on repeat rolls.","curse"], /* 8800200 */
+  ["Slower Art Gauge When Below Max HP","Decreases passive ultimate gauge gained by 10% / 15% when below Max HP.","curse"]    /* 8810200 */
+];
+
+/* Compulsory pickups draw from both — a forced boon is often worse than a
+   forced curse, since the Raider hoarding magic attack ups is both wasting his
+   own slots and starving the Recluse who actually scales with them. */
+const PICKUP_POOL = PASSIVE_BOONS.concat(PASSIVE_CURSES);
+
+/* Nightreign caps at 15. The ceiling is drawn flat across the whole range —
+   a rolled 1 is meant to be survivable-in-theory only. */
+const MAX_LEVEL = 15;
+
+/* ---------------- HELPERS ---------------- */
+const rand = a => a[Math.floor(Math.random()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function pickN(a,n){return shuffle(a).slice(0,n);}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+const randInt = (lo,hi) => lo + Math.floor(Math.random()*(hi-lo+1));
+
+/* ---------------- EASTER EGGS ---------------- */
+/* The name always renders exactly as typed; the epithet is added underneath.
+   Matched against the WHOLE trimmed name, case-insensitively — a substring
+   match would fire on Emanuel, Freeman, Jonathan and Nathaniel, quietly
+   pinning someone else's joke to an innocent card. Separators are loose so
+   d-part / DPART / D_Part all land. */
+const EGGS = [
+  [/^e[-_ ]?man$/i,                                'The server booster'],
+  [/^nathan$/i,                                    'No Damage Nathan'],
+  [/^d[-_ ]?part$/i,                               "Everyone's favorite australian"],
+  [/^(meandering([-_ ]+footnotes)?|footnotes)$/i,  'Footprints'],
+  [/^shiki([-_ ]?ramu)?$/i,                        'Totally using a seed checker']
+];
+
+const epithetFor = raw => (EGGS.find(([re]) => re.test(raw.trim())) || [])[1] || null;
+
+/* All three take the owning squad's rule set: every value is always drawn, so
+   what a card shows is a display decision, not a "was it rolled" decision. */
+function loadoutLine(p, rules){
+  if(!rules.tClass) return '';
+  return '<div class="p-class"><span class="k">Nightfarer</span>'+p.cls+'</div>';
+}
+
+/* A ban, never a requirement — see the note above PASSIVE_BOONS. */
+function passiveLine(p, rules){
+  if(!rules.tPassive) return '';
+  const [name,desc,kind] = p.ban;
+  return '<div class="p-passive"><span class="k">Banned · may not equip</span>'+
+           '<div class="pv '+kind+'"><span class="no">✗</span>'+name+'</div>'+
+           '<div class="pd">'+desc+'</div>'+
+         '</div>';
+}
+
+/* Bands are about how the run actually plays, not even fifths: 15 is no
+   restriction at all, and everything at or below 5 is the same kind of doomed. */
+function levelBand(n){
+  if(n >= 15) return ['free',  'No ceiling. Level freely.'];
+  if(n >= 12) return ['mild',  'Close to the cap. Barely a leash.'];
+  if(n >= 9)  return ['hard',  'Short of where a Depth 5 run wants to be.'];
+  if(n >= 6)  return ['brutal','Badly under-levelled by Night 3.'];
+  return             ['brutal','Nightfarer in name only. Good luck.'];
+}
+
+function levelLine(p, rules){
+  if(!rules.tLevel) return '';
+  const [band,note] = levelBand(p.level);
+  return '<div class="p-level">'+
+           '<span class="lv '+band+'">'+p.level+'</span>'+
+           '<span class="lvnote"><span class="k">Level ceiling</span>'+note+'</span>'+
+         '</div>';
+}
+
+/* ---------------- POOL ---------------- */
+/* Rows are never re-rendered wholesale — nodes are added and removed in place,
+   so typing is never interrupted and focus never jumps. */
+const poolList = document.getElementById('poolList');
+
+const poolNames = () => [...poolList.querySelectorAll('input')]
+  .map(i => i.value.trim()).filter(Boolean);
+
+function updatePoolCount(){
+  const n = poolNames().length;
+  document.getElementById('poolCount').textContent = n ? n + (n===1?' name':' names') : '';
+}
+
+function addRow(value, focus, after){
+  const row = document.createElement('div');
+  row.className = 'name-row';
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.placeholder = 'Name…';
+  input.setAttribute('aria-label','Player name');
+  input.value = value || '';
+  const rm = document.createElement('button');
+  rm.type = 'button';
+  rm.className = 'rm';
+  rm.textContent = '✕';
+  rm.setAttribute('aria-label','Remove this name');
+  row.append(input, rm);
+  if(after) after.after(row); else poolList.append(row);
+  if(focus) input.focus();
+  updatePoolCount();
+  return row;
+}
+
+/* Removing the last row would leave nowhere to type, so one always survives. */
+function removeRow(row){
+  const prev = row.previousElementSibling;
+  row.remove();
+  if(!poolList.children.length){ addRow('', true); return; }
+  const target = prev || poolList.firstElementChild;
+  const input = target.querySelector('input');
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  updatePoolCount();
+}
+
+poolList.addEventListener('input', updatePoolCount);
+
+poolList.addEventListener('click', e => {
+  const rm = e.target.closest('.rm');
+  if(rm) removeRow(rm.closest('.name-row'));
+});
+
+poolList.addEventListener('keydown', e => {
+  if(!e.target.matches('input')) return;
+  const row = e.target.closest('.name-row');
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    addRow('', true, row);
+  } else if(e.key === 'Backspace' && e.target.value === '' && poolList.children.length > 1){
+    e.preventDefault();
+    removeRow(row);
+  }
+});
+
+/* Pasting a block of names out of Discord fills a row each instead of dumping
+   the whole list into one field. */
+poolList.addEventListener('paste', e => {
+  const parts = (e.clipboardData || window.clipboardData).getData('text')
+    .split(/[\n,]/).map(s => s.trim()).filter(Boolean);
+  if(parts.length < 2) return;
+  e.preventDefault();
+  e.target.value = parts[0];
+  let row = e.target.closest('.name-row');
+  parts.slice(1).forEach(p => { row = addRow(p, false, row); });
+  updatePoolCount();
+});
+
+document.getElementById('addName').addEventListener('click', ()=>addRow('', true));
+
+for(let i=0; i<3; i++) addRow();
+
+/* ---------------- ROLL ---------------- */
+/* Nightreign queues as solo / duo / trio. Partition the pool so as many
+   full trios form as possible; whatever is left queues with randoms. */
+function partition(n, mode){
+  if(mode === '1') return Array(n).fill(1);
+  if(mode === '2'){
+    const out = []; let left = n;
+    while(left >= 2){ out.push(2); left -= 2; }
+    if(left) out.push(1);
+    return out;
+  }
+  if(mode === '3'){
+    const out = []; let left = n;
+    while(left >= 3){ out.push(3); left -= 3; }
+    if(left) out.push(left);
+    return out;
+  }
+  /* auto: maximise trios, never leave a lone player if a duo can absorb them */
+  const trios = Math.floor(n/3), rem = n % 3;
+  if(rem === 0) return Array(trios).fill(3);
+  if(rem === 2) return Array(trios).fill(3).concat([2]);
+  /* rem === 1: break one trio into two duos rather than stranding a solo */
+  if(trios >= 1) return Array(trios-1).fill(3).concat([2,2]);
+  return [1];
+}
+
+const MODE_LABEL = {3:'Trio',2:'Duo · fills with 1 random',1:'Solo · fills with 2 randoms'};
+const KIND_TAG = {curse:'Weapon curse', negation:'Negation', attack:'Attack up'};
+
+/* Each squad is an independent run: its own enabled-rule set and its own
+   draws, so one squad can drop relic prep without touching anyone else. */
+let SQUADS = [];
+
+const currentRules = () => Object.fromEntries(
+  DEPTH_TOGGLES.map(({id}) => [id, document.getElementById(id).checked]));
+
+const rulesDepth = rules =>
+  DEPTH_TOGGLES.reduce((t,{id,w}) => t + (rules[id] ? w : 0), 0);
+
+/* Headline number stays an integer to match the game's Depth 1–5, but never
+   reads 0 while something is switched on. */
+const depthNumber = sum =>
+  sum === 0 ? 0 : Math.max(1, Math.min(5, Math.round(sum)));
+
+function roll(){
+  const names = poolNames();
+  const out = document.getElementById('output');
+
+  if(names.length===0){
+    SQUADS = [];
+    out.innerHTML = '<div class="empty-state">The pool is empty. Add at least one name.</div>';
+    return;
+  }
+
+  const defaults = currentRules();
+  const shuffled = shuffle(names);
+  let cursor = 0;
+
+  SQUADS = partition(shuffled.length, document.getElementById('teammode').value)
+    .map((size, gi) => {
+      /* Every draw is made up front no matter which rules are switched on, so
+         turning a rule back on for a squad reveals a stable result instead of
+         silently rerolling it. The chips control display, not the dice.
+         Per-player draws stay independent: two players banned off the same
+         passive, or a squad of identical Nightfarers, are valid outcomes. */
+      const members = shuffled.slice(cursor, cursor+size).map(name => ({
+        name,
+        cls:   rand(CLASSES),
+        ban:   rand(PASSIVE_BOONS),
+        level: randInt(1, MAX_LEVEL),
+        role:  null
+      }));
+      cursor += size;
+      members[randInt(0, members.length-1)].role = 'Captain';
+
+      /* Pickups exclude this squad's OWN bans — squads draw separately now, so
+         the exclusion is per squad. It is applied even when one of the two
+         rules is switched off, so the guarantee still holds if it comes back on. */
+      const banned = new Set(members.map(p => p.ban[0]));
+      return {
+        n: gi+1, size, members,
+        rules: {...defaults},
+        draws: {
+          curses:  pickN(CURSES, 3),
+          pickups: pickN(PICKUP_POOL.filter(p => !banned.has(p[0])), randInt(2,3)),
+          colour:  rand(COLOR_RULES)
+        }
+      };
+    });
+
+  out.innerHTML = SQUADS.map((g,i) => squadHTML(g, i, true)).join('');
+  requestAnimationFrame(()=>
+    document.querySelectorAll('.card').forEach(c=>c.classList.add('in')));
+}
+
+/* ---------------- SQUAD RENDERING ---------------- */
+const curseBlockHTML = curses =>
+  '<div class="rule-block curses">'+
+    '<div class="rule-tag">Deep relics · each one must carry at least one of these</div>'+
+    '<div class="curse-grid">'+curses.map(c =>
+      '<div class="curse-card"><div class="cname">'+c[0]+'</div>'+
+      '<div class="cdesc">'+c[1]+'</div></div>').join('')+'</div>'+
+    '<div class="rule-note">No relic carrying one of the three? That Deep slot stays empty.</div>'+
+  '</div>';
+
+const pickupBlockHTML = picks =>
+  '<div class="rule-block pickup">'+
+    '<div class="rule-tag">Compulsory pickups · anyone who finds one takes it</div>'+
+    '<div class="pickup-grid">'+picks.map(p =>
+      '<div class="pickup-card '+p[2]+'">'+
+        '<span class="ctag">'+KIND_TAG[p[2]]+'</span>'+
+        '<div class="cname">'+p[0]+'</div>'+
+        '<div class="cdesc">'+p[1]+'</div></div>').join('')+'</div>'+
+    '<div class="rule-note">No trading, no leaving it on the ground. Whoever sees it first is stuck with it.</div>'+
+  '</div>';
+
+const colourBlockHTML = c =>
+  '<div class="rule-block colour">'+
+    '<div class="rule-tag">Colour rule</div>'+
+    '<div class="rule-main">'+c[0]+'</div>'+
+    '<div class="rule-note">'+c[1]+'</div>'+
+  '</div>';
+
+function squadHTML(g, gi, animate){
+  const d = depthNumber(rulesDepth(g.rules));
+  const tagCls = g.size===3 ? 'qtag' : 'qtag fill';
+
+  const head =
+    '<div class="team-head">Squad '+g.n+
+      ' <span class="'+tagCls+'">'+MODE_LABEL[g.size]+'</span>'+
+      '<span class="hair"></span>'+
+      '<span class="squad-depth">Depth <b>'+d+'</b> <i>'+DEPTH_WORDS[d]+'</i></span>'+
+    '</div>';
+
+  const chips = '<div class="chips">'+DEPTH_TOGGLES.map(({id,chip}) => {
+    const on = g.rules[id];
+    return '<button type="button" class="chip'+(on?' on':'')+'"'+
+      ' data-g="'+gi+'" data-r="'+id+'" aria-pressed="'+(on?'true':'false')+'">'+
+      chip+(on?'':'<span class="x">✗</span>')+'</button>';
+  }).join('')+'</div>';
+
+  const blocks = (g.rules.tCurse  ? curseBlockHTML(g.draws.curses)   : '')+
+                 (g.rules.tPickup ? pickupBlockHTML(g.draws.pickups) : '')+
+                 (g.rules.tColor  ? colourBlockHTML(g.draws.colour)  : '');
+
+  const cards = g.members.map((p,i)=>{
+    const isCap = g.rules.tRoles && p.role==='Captain';
+    const badge = !g.rules.tRoles ? '' :
+      isCap ? '<span class="badge cap">Captain</span>'
+            : '<span class="badge none">Free hand</span>';
+    const epithet = epithetFor(p.name);
+    return '<div class="card'+(isCap?' cap':'')+(animate?'':' shown')+
+             '" style="animation-delay:'+(i*80)+'ms">'+
+      badge+
+      '<div class="p-name">'+esc(p.name)+'</div>'+
+      (epithet ? '<div class="p-epithet">✦ '+esc(epithet)+'</div>' : '')+
+      loadoutLine(p, g.rules)+
+      passiveLine(p, g.rules)+
+      levelLine(p, g.rules)+
+    '</div>';
+  }).join('');
+
+  return '<div class="team-group" id="squad-'+gi+'" data-d="'+d+'">'+
+           head+chips+
+           (blocks ? '<div class="rules show">'+blocks+'</div>' : '')+
+           '<div class="team">'+cards+'</div>'+
+         '</div>';
+}
+
+/* Flip one rule for one squad and repaint only that squad. Named rather than
+   inlined into the listener so it can be driven directly by tests. */
+function toggleSquadRule(gi, id){
+  SQUADS[gi].rules[id] = !SQUADS[gi].rules[id];
+  const el = document.getElementById('squad-'+gi);
+  if(el) el.outerHTML = squadHTML(SQUADS[gi], gi, false);
+}
+
+document.getElementById('output').addEventListener('click', e => {
+  const chip = e.target.closest && e.target.closest('.chip');
+  if(!chip) return;
+  toggleSquadRule(+chip.dataset.g, chip.dataset.r);
+});
+
+/* ---------------- DEPTH METER ---------------- */
+/* Toggles are not equal, so depth is a weighted sum rather than a count.
+   The weights are chosen so every toggle on sums to exactly 5.00:
+   0.75 + 0.25 + 1.00 + 0.75 + 0.75 + 0.25 + 1.25 = 5.00. That means the sum IS
+   the depth, with no normalisation, so changing the toggle set later can't
+   silently re-scale every reading that came before it.
+
+   Every weight is a multiple of 0.25 on purpose: quarters are exact in binary
+   floating point, so the sum lands on 5 rather than 5.000000000000001. */
+/* `chip` is the short label used on the per-squad rule chips. */
+const DEPTH_TOGGLES = [
+  {id:'tClass',   w:0.75, chip:'Class'},
+  {id:'tRoles',   w:0.25, chip:'Router'},
+  {id:'tPassive', w:1.00, chip:'Ban'},
+  {id:'tPickup',  w:0.75, chip:'Pickups'},
+  {id:'tCurse',   w:0.75, chip:'Curses'},
+  {id:'tColor',   w:0.25, chip:'Colour'},
+  {id:'tLevel',   w:1.25, chip:'Level'}
+];
+const DEPTH_WORDS = ['Untested','First Descent','Gathering Dark',
+                     'The Long Night','Abyssal','Deepest Dark'];
+
+/* This meter shows the DEFAULT every squad starts from. Once rolled, a squad
+   carries its own depth in its header, which is what actually applies to it. */
+function updateDepth(){
+  const sum = rulesDepth(currentRules());
+  const d = depthNumber(sum);
+  const el = document.getElementById('depth');
+  el.dataset.d = d;
+  document.body.dataset.d = d;
+  document.getElementById('depthNum').textContent = d;
+  document.getElementById('depthWord').textContent = DEPTH_WORDS[d];
+
+  /* The rail carries the precise reading: whole points fill a segment, the
+     remainder partially fills the next one. */
+  el.querySelectorAll('.seg').forEach((s,i)=>{
+    const fill = Math.max(0, Math.min(1, sum - i));
+    s.classList.toggle('on', fill > 0);
+    s.style.setProperty('--fill', fill);
+  });
+}
+
+DEPTH_TOGGLES.forEach(({id})=>
+  document.getElementById(id).addEventListener('change', updateDepth));
+updateDepth();
+
+document.getElementById('rollBtn').addEventListener('click', ()=>{
+  const btn=document.getElementById('rollBtn');
+  btn.classList.add('rolling');btn.textContent='Casting…';
+  setTimeout(()=>{roll();btn.classList.remove('rolling');btn.textContent='Roll the Night';},250);
+});
+</script>
+</body>
+</html>
